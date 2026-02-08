@@ -1,0 +1,13 @@
+__pycache__
+.pytest_cache
+
+# Virtual environments
+.venv
+uv.*
+
+# Model files
+*.keras
+
+# AWS SAM
+.aws-sam/
+samconfig.toml

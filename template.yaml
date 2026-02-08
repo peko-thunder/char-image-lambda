@@ -1,0 +1,58 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Transform: AWS::Serverless-2016-10-31
+Description: TensorFlow EfficientNetB0 inference Lambda
+
+Globals:
+  Function:
+    Timeout: 120
+    MemorySize: 3072
+
+Parameters:
+  ImageBucketName:
+    Type: String
+    Default: "*"
+    Description: S3 bucket name for image access
+
+Resources:
+  InferenceFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      PackageType: Image
+      Architectures:
+        - x86_64
+      Environment:
+        Variables:
+          MODEL_DIR: /var/task/model
+          LOG_LEVEL: INFO
+      Policies:
+        - S3ReadPolicy:
+            BucketName: !Ref ImageBucketName
+      Events:
+        Predict:
+          Type: Api
+          Properties:
+            Path: /predict
+            Method: post
+            RestApiId: !Ref InferenceApi
+    Metadata:
+      DockerTag: latest
+      DockerContext: .
+      Dockerfile: Dockerfile
+
+  InferenceApi:
+    Type: AWS::Serverless::Api
+    Properties:
+      StageName: prod
+      BinaryMediaTypes:
+        - image/png
+        - image/jpeg
+        - image/bmp
+        - application/octet-stream
+
+Outputs:
+  InferenceApi:
+    Description: API Gateway endpoint URL
+    Value: !Sub "https://${InferenceApi}.execute-api.${AWS::Region}.amazonaws.com/prod/predict"
+  InferenceFunction:
+    Description: Lambda function ARN
+    Value: !GetAtt InferenceFunction.Arn
